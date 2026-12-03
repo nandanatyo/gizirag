@@ -1,0 +1,38 @@
+# Research data: patient reports must never be committed.
+data/*
+!data/README.md
+
+# Experiment outputs (contain generated answers derived from patient reports).
+outputs/
+
+# Local list of identifiers to mask (real hospital or person names).
+configs/local_identifiers.txt
+configs/*.local.yaml
+
+# Secrets
+.env
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Model and embedding caches
+*.npy
+*.faiss
+.cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

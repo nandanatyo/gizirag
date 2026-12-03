@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gizirag"
+version = "0.1.0"
+description = "Sparse (BM25) vs dense (BGE-M3) retrieval in a RAG pipeline for Indonesian clinical-nutrition question answering."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Kadek Nandana Tyo Nayotama" }]
+keywords = ["retrieval-augmented generation", "bm25", "dense retrieval", "bge-m3", "indonesian", "clinical nutrition"]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dense = [
+    "sentence-transformers>=3.0",
+    "faiss-cpu>=1.8",
+]
+generation = [
+    "anthropic>=2.11,<3",
+    "openai>=1.40",
+]
+evaluation = [
+    "bert-score==0.3.13",
+    "ragas==0.4.4",
+    "openai>=1.40",
+    "sentence-transformers>=3.0",
+]
+stemming = [
+    "Sastrawi==1.0.1",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+all = ["gizirag[dense,generation,evaluation,stemming,dev]"]
+
+[project.scripts]
+gizirag = "gizirag.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gizirag = ["resources/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

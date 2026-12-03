@@ -1,0 +1,5 @@
+# Copy this file to configs/local_identifiers.txt (git-ignored) and list one identifier
+# per line that the generic patterns in anonymization.py do not catch, for example a
+# hospital or clinic name that appears without the "RS"/"RSUD" prefix.
+# Matching is case-insensitive and on whole words.
+Klinik Contoh Sehat

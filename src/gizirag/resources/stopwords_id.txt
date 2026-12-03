@@ -1,0 +1,31 @@
+# Minimal Indonesian stopword list (function words only).
+# Kept deliberately short so that domain terms such as "tujuan", "syarat",
+# "prinsip", "tinggi" or "rendah" are never removed.
+adalah
+agar
+akan
+apa
+atau
+bagaimana
+dalam
+dan
+dapat
+dari
+dengan
+di
+harus
+ini
+itu
+juga
+karena
+ke
+oleh
+pada
+saat
+sebagai
+serta
+sesuai
+telah
+untuk
+yaitu
+yang

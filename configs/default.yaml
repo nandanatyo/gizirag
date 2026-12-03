@@ -1,0 +1,106 @@
+# Default experiment configuration.
+# Every parameter that affects a result lives here so that a run can be reproduced
+# from the configuration file and the code version alone.
+
+seed: 42
+
+paths:
+  dataset: data/dataset.json          # 911 question-answer pairs (SQuAD-like)
+  corpus_dir: data/corpus             # one *.chunks.json file per report
+  output_dir: outputs
+  local_identifiers: configs/local_identifiers.txt   # optional, git-ignored
+
+anonymization:
+  enabled: true
+  placeholder: "<RS>"
+
+preprocessing:
+  min_token_length: 2                 # tokens shorter than this are dropped
+  stemming: false                     # true = Sastrawi (sensitivity analysis only)
+
+bm25:
+  k1: 1.5
+  b: 0.75
+  statistics_scope: corpus            # corpus | document
+  sensitivity_k1: [1.2, 1.5, 2.0]
+  sensitivity_b: [0.5, 0.75, 1.0]
+
+dense:
+  model: BAAI/bge-m3
+  max_seq_length: 8192
+  batch_size: 32
+  device: auto                        # auto | cuda | cpu
+  fp16: true
+
+retrieval:
+  k_values: [1, 3, 5, 10]
+
+generation:
+  scenarios: [S0, S1, S2, S3]
+  k_values: [1, 3, 5]
+  repeats: 3                          # extra repeats run on a stratified subset only
+  repeat_subset_fraction: 0.10
+  expected_output_tokens: 475         # dry-run cost estimate only (pilot mean, Haiku low)
+  generator:
+    # Claude through the native Anthropic SDK. Pilot (Subbab 4.5.6, 3 documents) compared
+    # claude-haiku-5-5 at effort low and medium and claude-sonnet-5-5 at effort low; quality was
+    # equal, so the cheapest and fastest setting was chosen: claude-haiku-5-5, effort low.
+    provider: anthropic
+    model: claude-haiku-5-5
+    api_key_env: ANTHROPIC_API_KEY     # name of the environment variable, not the key
+    # No temperature / top_p / seed: current Claude models reject sampling parameters.
+    # Thinking stays adaptive (model default); its depth is fixed with one effort level
+    # for every scenario. max_tokens covers thinking plus the answer.
+    effort: low                         # fixed for every scenario (pilot result)
+    max_tokens: 4096
+    use_batch: true                     # Message Batches API (50 % price) for full runs
+    batch_poll_seconds: 60
+    concurrency: 8                      # live requests in flight (pilot runs)
+
+evaluation:
+  bertscore:
+    model_type: xlm-roberta-large
+    batch_size: 32
+  judge:
+    # Must come from a different model family than the generator (checked in code).
+    provider: openai
+    model: gpt-6-luna
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    # GPT-6 models are reasoning models: no temperature is sent (RAGAS forces 1.0).
+    reasoning_effort: low               # pilot: agreement with gpt-6.1-terra, kappa 0.845
+    max_tokens: 2048                    # reasoning tokens count against this limit
+    concurrency: 16
+  ragas:
+    scenarios: [S1, S2]
+    embedding_model: intfloat/multilingual-e5-large
+    instructor_mode: json             # json | md_json
+    concurrency: 8
+    # OpenAI Flex tier for RAGAS only: same model, lower priority, 50 % of the standard price
+    # (tested 2026-11-22: API reported tier "flex", scores equal to the standard tier on a
+    # 3-answer check). J5 (judge) ran on the default tier.
+    service_tier: flex
+  human_validation:
+    per_question_type: 5
+
+statistics:
+  alpha: 0.05
+  permutations: 10000
+  bootstrap: 10000
+  exact_permutation_max: 16           # exact enumeration when at most this many non-zero pairs
+
+benchmark:
+  repeats: 5
+  warmup_queries: 10
+
+# USD per million tokens. Checked on 2026-11-20:
+#   Claude: https://platform.claude.com/docs/en/about-claude/pricing
+#           (Haiku 5.5 rates apply to prompts up to 100,000 tokens)
+#   OpenAI: https://developers.openai.com/api/docs/models/gpt-6-luna
+#           https://developers.openai.com/api/docs/models/gpt-6.1-terra (cross-check judge)
+#           (Batch and Flex at 50 % of standard rates)
+prices:
+  claude-haiku-5-5:  {input: 0.10, output: 0.50, batch_input: 0.05, batch_output: 0.25}
+  claude-sonnet-5-5: {input: 2.00, output: 10.00, batch_input: 1.00, batch_output: 5.00}
+  gpt-6-luna:        {input: 0.10, output: 0.50, batch_input: 0.05, batch_output: 0.25}
+  gpt-6.1-terra:     {input: 1.00, output: 5.00, batch_input: 0.50, batch_output: 2.50}
