@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -179,7 +180,20 @@ def test_open_batch_is_polled_instead_of_resubmitted(tiny, tmp_path):
     assert result["written"] == 3 and result["submitted_now"] == 0
 
 
-def test_openai_request_parameters():
+@pytest.fixture
+def openai_stub(monkeypatch):
+    """Replace the ``openai`` package, so these tests also run without the generation extra."""
+    created = []
+
+    def async_openai(**kwargs):
+        created.append(kwargs)
+        return SimpleNamespace()
+
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(AsyncOpenAI=async_openai))
+    return created
+
+
+def test_openai_request_parameters(openai_stub):
     official = OpenAICompatibleBackend(
         "gpt-test", "https://api.example.invalid/v1", "x", None, 2048, None, "low",
         official_api=True,
@@ -190,6 +204,10 @@ def test_openai_request_parameters():
     local = OpenAICompatibleBackend("m", "http://localhost:1/v1", "EMPTY", 0.0, 64, 42)
     assert local.request_params("p")["max_tokens"] == 64
     assert local.request_params("p")["temperature"] == 0.0
+    assert [(c["base_url"], c["api_key"]) for c in openai_stub] == [
+        ("https://api.example.invalid/v1", "x"),
+        ("http://localhost:1/v1", "EMPTY"),
+    ]
 
 
 def test_model_family_and_judge_independence():
