@@ -1,12 +1,50 @@
 # gizirag
 
-Comparison of **sparse (BM25)** and **dense (BGE-M3)** retrieval inside a
-Retrieval-Augmented Generation pipeline for question answering over Indonesian
-clinical-nutrition reports (pediatric dietitian case reports, IndoNutriQA).
+[![Tests](https://github.com/nandanatyo/gizirag/actions/workflows/tests.yml/badge.svg)](https://github.com/nandanatyo/gizirag/actions/workflows/tests.yml)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-This repository contains the full experimental code of an undergraduate thesis at the
-Faculty of Computer Science, Universitas Brawijaya. Both retrieval methods run on the
-same pipeline; only the retriever changes, everything else is held constant.
+**When a language model answers questions about Indonesian clinical-nutrition reports, does it
+matter whether the context is found by keywords (BM25) or by embeddings (BGE-M3)?**
+
+gizirag is a Retrieval-Augmented Generation (RAG) pipeline built to answer that question as a
+controlled experiment. Both retrievers search the same report chunks and feed the same prompt
+and generator; only the retriever changes. The test set is IndoNutriQA: 911 question-answer
+pairs over 120 pediatric dietitian case reports.
+
+This is the full experimental code of an undergraduate thesis at the Faculty of Computer
+Science, Universitas Brawijaya. The reports, generated answers and result files are not in the
+repository, because they come from patient reports.
+
+```mermaid
+flowchart LR
+    R[Report chunks] --> M[Mask names of<br/>hospitals and people]
+    Q[Question] --> B & D
+    M --> B[BM25]
+    M --> D[BGE-M3 + FAISS]
+    B --> K[Top-K chunks]
+    D --> K
+    K --> G[Same prompt,<br/>same generator]
+    B & D --> E1[Recall@K, MRR]
+    G --> E2[Token F1, BERTScore,<br/>RAGAS, LLM judge]
+    E1 --> S[Paired tests, Holm correction,<br/>cluster bootstrap]
+    E2 --> S
+```
+
+What to look at in the code:
+
+- **Information retrieval:** BM25 written from the equations
+  ([`bm25.py`](src/gizirag/retrieval/bm25.py)) and exact dense search over the same candidates
+  ([`dense.py`](src/gizirag/retrieval/dense.py)).
+- **LLM engineering:** batch generation that resumes without paying twice, token and cost
+  accounting, and a dry run that estimates the cost first
+  ([`generation/`](src/gizirag/generation)).
+- **Evaluation:** an LLM judge from a different model family than the generator, and
+  a blind scoring sheet to compare it with human ratings ([`judge/`](src/gizirag/judge)).
+- **Statistics:** randomization and McNemar tests, a bootstrap over whole reports, and
+  effective sample size ([`stats.py`](src/gizirag/stats.py)).
+- **Testing:** the suite runs offline on synthetic text, without API keys or model downloads
+  ([`tests/`](tests)).
 
 ## Experimental design in short
 
@@ -146,8 +184,10 @@ is only reachable from the computer that runs it and is not part of the reported
 pytest
 ```
 
-Tests use synthetic text only and never call the network. Checks against the real dataset
-run automatically when `data/dataset.json` is present and are skipped otherwise.
+The `dev` extra is enough. Tests use synthetic text only and never call the network. Checks
+against the real dataset run automatically when `data/dataset.json` is present and are skipped
+otherwise, and the FAISS test is skipped unless the `dense` extra is installed. GitHub Actions
+runs `ruff check .` and `pytest` on Python 3.10 and 3.11.
 
 ## License
 
