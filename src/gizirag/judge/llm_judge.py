@@ -70,7 +70,7 @@ def parse_verdict(text: str) -> JudgeVerdict:
                 return JudgeVerdict(score, str(data.get("alasan", "")), True)
         except (ValueError, KeyError, TypeError):
             pass
-    fallback = re.search(r"skor\D{0,5}([1-5])", text, flags=re.IGNORECASE)
+    fallback = re.search(r"skor\D{0,5}([1-5])(?!\d)", text, flags=re.IGNORECASE)
     if fallback:
         return JudgeVerdict(int(fallback.group(1)), text.strip()[:300], False)
     return JudgeVerdict(None, text.strip()[:300], False)

@@ -99,3 +99,8 @@ def test_judge_prompt_and_parsing():
     assert parse_verdict('```json\n{"skor": 2, "alasan": "x"}\n```').parsed
     assert parse_verdict("Skor: 3 karena sebagian").score == 3
     assert parse_verdict("tidak jelas").score is None
+
+
+@pytest.mark.parametrize("text", ['{"skor": 10, "alasan": "x"}', "Skor: 45", '{"skor": 0}'])
+def test_judge_score_outside_the_rubric_is_not_truncated_to_a_valid_one(text):
+    assert parse_verdict(text).score is None
