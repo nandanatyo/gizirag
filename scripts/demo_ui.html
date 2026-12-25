@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanya Jawab Laporan Gizi Klinis</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --ink: #17406d; --muted: #56657b; --line: #c9d6e2; --tint: #e9f1f2; --page: #f6f9fa;
+    --bm25: #17406d; --dense: #b84e0b; --peach: #fbe3d0; --focus: #0070c0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 Calibri, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 0; }
+  h3 { font-size: 16px; margin: 20px 0 8px; }
+  p { margin: 0 0 8px; }
+  .sub { color: var(--muted); margin-bottom: 22px; }
+  form, .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
+  form { display: grid; grid-template-columns: 210px 1fr; gap: 16px 20px; }
+  label, legend { display: block; font-weight: 700; margin-bottom: 5px; padding: 0; }
+  select, textarea { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid #8fa3b8; border-radius: 6px; padding: 8px 10px; }
+  textarea { resize: vertical; min-height: 44px; }
+  #contoh { margin-bottom: 8px; }
+  .opsi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: end; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .seg { display: flex; width: fit-content; max-width: 100%; border: 1px solid #8fa3b8; border-radius: 6px; overflow: hidden; }
+  .seg label { margin: 0; font-weight: 400; cursor: pointer; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg span { display: block; padding: 7px 14px; border-left: 1px solid #8fa3b8; }
+  .seg label:first-child span { border-left: 0; }
+  .seg input:checked + span { background: var(--ink); color: #fff; }
+  .seg input:disabled + span { color: #8a97a6; background: #eef2f5; cursor: not-allowed; }
+  .seg input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: -3px; }
+  button { font: inherit; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 6px; padding: 9px 24px; margin-left: auto; cursor: pointer; }
+  button:hover { background: #0f2f52; }
+  button:disabled { background: #7e93a9; cursor: wait; }
+  select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  #pesan { min-height: 26px; margin: 14px 2px; color: var(--muted); }
+  #pesan.salah { color: #a11; font-weight: 700; }
+  #hasil { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; }
+  .bm25 h2 { color: var(--bm25); } .dense h2 { color: var(--dense); }
+  .meta { color: var(--muted); font-size: 14px; }
+  .jawaban { background: var(--tint); border-radius: 8px; padding: 14px 16px; margin-top: 12px; overflow-wrap: anywhere; }
+  .dense .jawaban { background: var(--peach); }
+  .jawaban ul, .jawaban ol { margin: 4px 0 8px; padding-left: 22px; }
+  .jawaban > :last-child { margin-bottom: 0; }
+  .jawaban table { border-collapse: collapse; margin: 6px 0; } .jawaban td, .jawaban th { border: 1px solid #9fb0c0; padding: 3px 8px; text-align: left; }
+  .catatan { font-size: 14px; margin-top: 8px; }
+  .galat { color: #a11; font-weight: 700; margin-top: 12px; }
+  details { border-top: 1px solid var(--line); padding: 8px 0; }
+  summary { cursor: pointer; }
+  summary b { margin-right: 6px; }
+  .acuan { background: #dff0df; color: #1c5a23; border-radius: 4px; padding: 1px 7px; font-size: 13px; font-weight: 700; margin-left: 6px; }
+  .teks { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; padding: 8px 0 4px 16px; }
+  #acuan { margin-top: 20px; }
+  #acuan .teks { padding-left: 0; }
+  @media (max-width: 720px) { form { grid-template-columns: 1fr; } main { padding: 18px 14px 40px; } button { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tanya Jawab Laporan Gizi Klinis</h1>
+  <p class="sub">Pilih laporan, tulis pertanyaan, lalu bandingkan jawaban dengan retrieval BM25 dan BGE-M3.</p>
+
+  <form id="form">
+    <div>
+      <label for="laporan">Laporan pasien</label>
+      <select id="laporan"></select>
+      <p class="meta" id="infolaporan"></p>
+    </div>
+    <div>
+      <label for="pertanyaan">Pertanyaan</label>
+      <select id="contoh" aria-label="Contoh pertanyaan"></select>
+      <textarea id="pertanyaan" rows="2" maxlength="500" placeholder="Atau tulis pertanyaan sendiri"></textarea>
+    </div>
+    <div class="opsi">
+      <fieldset><legend>Metode</legend><div class="seg">
+        <label><input type="radio" name="metode" value="bm25,dense" checked><span>Bandingkan</span></label>
+        <label><input type="radio" name="metode" value="bm25"><span>BM25</span></label>
+        <label><input type="radio" name="metode" value="dense"><span>BGE-M3</span></label>
+      </div></fieldset>
+      <fieldset><legend>Jumlah potongan (K)</legend><div class="seg" id="k"></div></fieldset>
+      <fieldset><legend>Sumber jawaban</legend><div class="seg">
+        <label><input type="radio" name="sumber" value="live"><span>Langsung dari LLM</span></label>
+        <label><input type="radio" name="sumber" value="stored"><span>Tersimpan dari pengujian</span></label>
+      </div></fieldset>
+      <button id="kirim" disabled>Cari jawaban</button>
+    </div>
+  </form>
+
+  <p id="pesan" role="status">Memuat daftar laporan...</p>
+  <div id="hasil"></div>
+  <section id="acuan" class="card" hidden>
+    <h2>Jawaban acuan</h2>
+    <p class="meta">Ditulis ahli gizi pada dataset IndoNutriQA, tidak diberikan ke LLM.</p>
+    <div class="teks" id="teksacuan"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const NAMA = { bm25: "BM25 (sparse)", dense: "BGE-M3 (dense)" };
+const angka = (x, d) => x.toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pilih = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+let info;
+
+function el(tag, teks, kelas) {
+  const e = document.createElement(tag);
+  if (teks !== undefined) e.textContent = teks;
+  if (kelas) e.className = kelas;
+  return e;
+}
+function pesan(t, salah) { $("pesan").textContent = t; $("pesan").className = salah ? "salah" : ""; }
+
+// Small, safe subset of Markdown: every piece of text goes through textContent.
+function sisipkan(induk, teks) {
+  teks.split(/(\*\*[^*]+\*\*)/).forEach((b) => {
+    if (/^\*\*[^*]+\*\*$/.test(b)) induk.append(el("b", b.slice(2, -2))); else if (b) induk.append(b);
+  });
+  return induk;
+}
+function markdown(teks) {
+  const wadah = el("div", undefined, "jawaban"); let daftar = null, tabel = null;
+  for (const mentah of teks.split("\n")) {
+    const b = mentah.trim(); let m;
+    if (/^\|.*\|$/.test(b)) {
+      if (/^[|\s:-]+$/.test(b)) continue;
+      const kepala = !tabel; if (kepala) { tabel = el("table"); wadah.append(tabel); }
+      const tr = el("tr"); b.slice(1, -1).split("|").forEach((c) => tr.append(sisipkan(el(kepala ? "th" : "td"), c.trim())));
+      tabel.append(tr); daftar = null; continue;
+    }
+    tabel = null;
+    if ((m = b.match(/^(?:[-*•]|(\d+)[.)])\s+(.*)$/))) {
+      const jenis = m[1] ? "OL" : "UL";
+      if (!daftar || daftar.tagName !== jenis) { daftar = el(jenis); if (m[1]) daftar.start = +m[1]; wadah.append(daftar); }
+      daftar.append(sisipkan(el("li"), m[2])); continue;
+    }
+    if (!b || /^-{3,}$/.test(b)) { if (!/^\s/.test(mentah)) continue; }
+    if (!b) continue;
+    daftar = null;
+    m = b.match(/^#+\s+(.*)$/);
+    wadah.append(m ? sisipkan(el("p"), "**" + m[1].replace(/\*\*/g, "") + "**") : sisipkan(el("p"), b));
+  }
+  return wadah;
+}
+
+function kartu(r) {
+  const c = el("article", undefined, "card " + r.method);
+  c.append(el("h2", NAMA[r.method]));
+  c.append(el("p", `Pencarian ${angka(r.search_ms, r.search_ms < 10 ? 2 : 0)} ms`, "meta"));
+  if (r.error) c.append(el("p", r.error + (r.answer ? " Yang tampil adalah jawaban tersimpan." : ""), "galat"));
+  if (r.answer) {
+    const a = r.answer;
+    c.append(markdown(a.text || "(LLM tidak memberikan jawaban)"));
+    if (a.truncated) c.append(el("p", "Jawaban terpotong karena mencapai batas token.", "galat"));
+    c.append(el("p", a.source === "live"
+      ? `Dijawab langsung oleh ${info.model} dalam ${angka(a.seconds, 1)} detik, ${angka(a.tokens, 0)} token` + (a.usd == null ? "" : `, sekitar USD ${angka(a.usd, 5)}`)
+      : `Jawaban tersimpan dari pengujian skripsi (${a.date.split("-").reverse().join("-")}), ${info.model}`, "meta catatan"));
+  }
+  c.append(el("h3", `${r.chunks.length} potongan yang diambil`));
+  r.chunks.forEach((p, i) => {
+    const d = el("details"), s = el("summary");
+    s.append(el("b", `${i + 1}.`), `Halaman ${p.page}, skor ${angka(p.score, 3)}`);
+    if (p.gold) s.append(el("span", "Potongan acuan", "acuan"));
+    d.append(s, el("div", p.text, "teks")); c.append(d);
+  });
+  if (r.method === "bm25" && r.chunks[0].score === 0) c.append(el("p", "Tidak ada kata pertanyaan yang ditemukan pada laporan ini, jadi urutannya acak.", "meta catatan"));
+  if (r.gold_ranks.length) c.append(el("p", `Potongan acuan berada di peringkat ${r.gold_ranks.join(" dan ")} dari ${info.reports[$("laporan").value - 1].chunks}.`, "meta catatan"));
+  return c;
+}
+
+function gantiLaporan() {
+  const l = info.reports[$("laporan").value - 1], lama = $("contoh").value;
+  $("infolaporan").textContent = `${l.chunks} potongan teks`;
+  $("contoh").replaceChildren(new Option("Pilih contoh pertanyaan", ""), ...l.questions.map((i) => new Option(info.questions[i], i)));
+  if (l.questions.includes(+lama) && lama !== "") $("contoh").value = lama;
+}
+
+$("laporan").addEventListener("change", gantiLaporan);
+$("contoh").addEventListener("change", () => { if ($("contoh").value !== "") $("pertanyaan").value = info.questions[$("contoh").value]; });
+$("pertanyaan").addEventListener("input", () => { const i = info.questions.indexOf($("pertanyaan").value.trim()); $("contoh").value = i < 0 ? "" : i; });
+$("pertanyaan").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if ($("kirim").disabled) return;
+  if (!$("pertanyaan").value.trim()) { pesan("Tulis pertanyaannya dulu.", true); $("pertanyaan").focus(); return; }
+  $("kirim").disabled = true; $("hasil").replaceChildren(); $("acuan").hidden = true; pesan("Mencari potongan dan menyusun jawaban...");
+  try {
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ report: +$("laporan").value, question: $("pertanyaan").value, k: +pilih("k"), methods: pilih("metode").split(","), source: pilih("sumber") }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    $("hasil").replaceChildren(...data.results.map(kartu));
+    if (data.references.length) { $("teksacuan").textContent = data.references.join("\n\n"); $("acuan").hidden = false; }
+    pesan(`Hasil untuk Laporan ${$("laporan").value}: ${$("pertanyaan").value.trim()}`);
+  } catch (err) {
+    pesan(err instanceof TypeError ? "Server tidak merespons. Pastikan jendela terminal demo masih terbuka." : err.message, true);
+  } finally { $("kirim").disabled = false; }
+});
+
+(async () => {
+  try { info = await (await fetch("/api/info")).json(); }
+  catch { pesan("Server tidak merespons. Pastikan jendela terminal demo masih terbuka.", true); return; }
+  $("laporan").append(...info.reports.map((l) => new Option(`Laporan ${l.number}`, l.number)));
+  info.k_values.forEach((k, i) => {
+    const l = el("label"), r = el("input"); r.type = "radio"; r.name = "k"; r.value = k; r.checked = i === info.k_values.length - 1;
+    l.append(r, el("span", k)); $("k").append(l);
+  });
+  const [live, simpan] = document.querySelectorAll("input[name=sumber]");
+  live.disabled = !info.live; simpan.disabled = !info.stored;
+  (info.live ? live : simpan).checked = true;
+  gantiLaporan(); $("kirim").disabled = false;
+  pesan(info.live ? "" : "LLM langsung tidak aktif karena API key belum diatur. Jawaban tersimpan tetap bisa dipakai.");
+})();
+</script>
+</body>
+</html>

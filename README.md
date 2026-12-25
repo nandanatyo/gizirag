@@ -64,6 +64,7 @@ src/gizirag/
                             structure-based chunking)
   pipeline.py, cli.py       experiment stages and command line
 scripts/run_extra.py        runs the supplementary analyses into outputs/extra/
+scripts/demo_ui.py          local web page: ask a question, compare both answers
 tests/                      unit tests (synthetic data) and optional real-data checks
 ```
 
@@ -119,6 +120,18 @@ python scripts/run_extra.py chunking
 ```
 
 Outputs are written to `outputs/` (git-ignored).
+
+## Demo page
+
+```bash
+python scripts/demo_ui.py                         # opens http://127.0.0.1:8000
+```
+
+Choose a report, type a question and compare the answers built on BM25 and BGE-M3, with the
+retrieved chunks below each answer. It uses the corpus, retrievers, prompt and generator of the
+experiment and needs no extra package. Live answers need `ANTHROPIC_API_KEY` and cost one
+request per method; questions of the dataset can also show the stored answers offline. The page
+is only reachable from the computer that runs it and is not part of the reported results.
 
 ## Reproducibility
 
